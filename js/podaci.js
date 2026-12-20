@@ -1,4 +1,16 @@
 "use strict";
+const supabaseURL = "https://vambgypcvjvtukzbzxvj.supabase.co";
+const supabaseKljuc = "sb_publishable_czXCUzIIXkXKBYD5aB-8tA_PUZIs578";
+
+const supabaseKlijent = supabase.createClient(
+    supabaseURL,
+    supabaseKljuc,
+    {
+        auth: {
+            persistSession: false
+        }
+    }
+);
 
 // Svi podaci aplikacije sada dolaze iz SQLite baze.
 function pocetniPodaci() {
