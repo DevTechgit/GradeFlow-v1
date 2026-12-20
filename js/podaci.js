@@ -1,6 +1,92 @@
 "use strict";
 const supabaseURL = "https://vambgypcvjvtukzbzxvj.supabase.co";
 const supabaseKljuc = "sb_publishable_czXCUzIIXkXKBYD5aB-8tA_PUZIs578";
+function otvoriAuthBazu() {
+    return new Promise(function(resolve, reject) {
+
+        const zahtjev = indexedDB.open("GradeFlowAuth", 1);
+
+        zahtjev.onupgradeneeded = function() {
+            const baza = zahtjev.result;
+            baza.createObjectStore("sesije");
+        };
+
+        zahtjev.onsuccess = function() {
+            resolve(zahtjev.result);
+        };
+
+        zahtjev.onerror = function() {
+            reject(zahtjev.error);
+        };
+
+    });
+}
+async function sacuvajSesiju(kljuc, vrijednost) {
+    const baza = await otvoriAuthBazu();
+
+    return new Promise(function(resolve, reject) {
+        const transakcija = baza.transaction("sesije", "readwrite");
+        const pohrana = transakcija.objectStore("sesije");
+
+        pohrana.put(vrijednost, kljuc);
+
+        transakcija.oncomplete = function() {
+            baza.close();
+            resolve();
+        };
+
+        transakcija.onabort = function() {
+            baza.close();
+            reject(transakcija.error);
+        };
+    });
+}
+async function ucitajSesiju(kljuc) {
+    const baza = await otvoriAuthBazu();
+
+    return new Promise(function(resolve, reject) {
+        const transakcija = baza.transaction("sesije", "readonly");
+        const pohrana = transakcija.objectStore("sesije");
+        const zahtjev = pohrana.get(kljuc);
+
+        zahtjev.onsuccess = function() {
+            resolve(zahtjev.result ?? null);
+        };
+
+        zahtjev.onerror = function() {
+            reject(zahtjev.error);
+        };
+
+        transakcija.oncomplete = function() {
+            baza.close();
+        };
+
+        transakcija.onabort = function() {
+            baza.close();
+            reject(transakcija.error);
+        };
+    });
+}
+async function obrisiSesiju(kljuc) {
+    const baza = await otvoriAuthBazu();
+
+    return new Promise(function(resolve, reject) {
+        const transakcija = baza.transaction("sesije", "readwrite");
+        const pohrana = transakcija.objectStore("sesije");
+
+        pohrana.delete(kljuc);
+
+        transakcija.oncomplete = function() {
+            baza.close();
+            resolve();
+        };
+
+        transakcija.onabort = function() {
+            baza.close();
+            reject(transakcija.error);
+        };
+    });
+}
 
 const supabaseKlijent = supabase.createClient(
     supabaseURL,
@@ -23,6 +109,29 @@ async function registrujKorisnika(email, lozinka) {
     }
 
     return rezultat.data;
+}
+async function prijaviKorisnika(email, lozinka) {
+    const rezultat = await supabaseKlijent.auth.signInWithPassword({
+        email: email,
+        password: lozinka
+    });
+
+    if (rezultat.error) {
+        console.error(rezultat.error.message);
+        return null;
+    }
+
+    return rezultat.data;
+}
+async function odjaviKorisnika() {
+    const rezultat = await supabaseKlijent.auth.signOut();
+
+    if (rezultat.error) {
+        console.error(rezultat.error.message);
+        return false;
+    }
+
+    return true;
 }
 
 // Svi podaci aplikacije sada dolaze iz SQLite baze.
