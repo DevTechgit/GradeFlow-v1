@@ -11,6 +11,19 @@ const supabaseKlijent = supabase.createClient(
         }
     }
 );
+async function registrujKorisnika(email, lozinka) {
+    const rezultat = await supabaseKlijent.auth.signUp({
+        email: email,
+        password: lozinka
+    });
+
+    if (rezultat.error) {
+        console.error(rezultat.error.message);
+        return null;
+    }
+
+    return rezultat.data;
+}
 
 // Svi podaci aplikacije sada dolaze iz SQLite baze.
 function pocetniPodaci() {
